@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: inn-checker
+    env: node
+    region: frankfurt
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: KONTUR_FOCUS_API_KEY
+        sync: false
+      - key: PORT
+        value: 10000
+      - key: CACHE_TTL
+        value: "3600"

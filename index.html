@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Проверка контрагентов по ИНН</title>
+  <link rel="stylesheet" href="assets/style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🔍 Проверка контрагентов</h1>
+      <p class="subtitle">Проверка по данным Контур.Фокус</p>
+    </header>
+
+    <div class="input-section">
+      <div class="input-group">
+        <input type="text" id="innInput" placeholder="Введите ИНН (10 или 12 цифр)" maxlength="12" />
+        <button id="checkBtn" class="btn btn-primary">Проверить</button>
+      </div>
+      
+      <div class="batch-section">
+        <h3>Пакетная проверка (до 20 ИНН)</h3>
+        <textarea id="batchInput" placeholder="Введите ИНН, каждый с новой строки или через запятую"></textarea>
+        <button id="checkBatchBtn" class="btn btn-secondary">Проверить все</button>
+      </div>
+    </div>
+
+    <div id="loadingIndicator" class="loading" style="display: none;">
+      <div class="spinner"></div>
+      <p>Загрузка данных...</p>
+    </div>
+
+    <div id="errorContainer" class="error-container" style="display: none;"></div>
+
+    <div id="resultsContainer" class="results-container"></div>
+
+    <div class="actions-bar" id="actionsBar" style="display: none;">
+      <button id="exportCsvBtn" class="btn btn-success">📥 Экспорт в CSV</button>
+      <button id="clearResultsBtn" class="btn btn-outline">Очистить результаты</button>
+    </div>
+  </div>
+
+  <footer>
+    <p>Powered by <a href="https://focus.kontur.ru" target="_blank">Контур.Фокус API</a></p>
+  </footer>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>
