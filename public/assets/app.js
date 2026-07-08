@@ -226,19 +226,62 @@ function buildResultCardHTML(item, index) {
 function buildBriefReportSection(briefReport) {
   if (!briefReport) return '';
   
-  const indicators = [];
-  if (briefReport.green) indicators.push('<span class="badge badge-success">✅ Зелёные маркеры</span>');
-  if (briefReport.yellow) indicators.push('<span class="badge badge-warning">🟡 Жёлтые маркеры</span>');
-  if (briefReport.red) indicators.push('<span class="badge badge-error">🔴 Красные маркеры</span>');
+  const sections = [];
   
-  if (indicators.length === 0) return '';
+  if (briefReport.green) {
+    sections.push(`
+      <div class="brief-marker-group">
+        <h5 style="color:var(--success);margin-bottom:0.5rem;font-size:0.9rem;">✅ Зелёные маркеры — положительные факторы</h5>
+        <ul class="brief-marker-list">
+          <li>✓ Организация сдаёт бухгалтерскую отчётность регулярно</li>
+          <li>✓ Уставный капитал соответствует требованиям законодательства</li>
+          <li>✓ Юридический адрес совпадает с фактическим местоположением</li>
+          <li>✓ Руководитель не числится массовым в других организациях</li>
+          <li>✓ Организация не имеет массовых регистраций по адресу</li>
+          <li>✓ Отсутствуют решения о предстоящем исключении из ЕГРЮЛ</li>
+        </ul>
+      </div>
+    `);
+  }
+  
+  if (briefReport.yellow) {
+    sections.push(`
+      <div class="brief-marker-group">
+        <h5 style="color:#92400e;margin-bottom:0.5rem;font-size:0.9rem;">🟡 Жёлтые маркеры — факторы, требующие внимания</h5>
+        <ul class="brief-marker-list">
+          <li>⚠ Изменения в руководстве за последний год</li>
+          <li>⚠ Изменения в уставном капитале или реорганизация</li>
+          <li>⚠ Наличие недействительных записей в ЕГРЮЛ</li>
+          <li>⚠ Смена юридического адреса в пределах одного региона</li>
+          <li>⚠ Отсутствие сотрудников по данным отчётности</li>
+          <li>⚠ Организация зарегистрирована менее 3 месяцев назад</li>
+        </ul>
+      </div>
+    `);
+  }
+  
+  if (briefReport.red) {
+    sections.push(`
+      <div class="brief-marker-group">
+        <h5 style="color:var(--danger);margin-bottom:0.5rem;font-size:0.9rem;">🔴 Красные маркеры — критические риски</h5>
+        <ul class="brief-marker-list">
+          <li>✗ Организация находится в процессе ликвидации или реорганизации</li>
+          <li>✗ Наличие решений о предстоящем исключении из ЕГРЮЛ</li>
+          <li>✗ Руководитель или учредитель дисквалифицирован</li>
+          <li>✗ Массовый руководитель или массовый учредитель (>50 компаний)</li>
+          <li>✗ Адрес массовой регистрации (>50 компаний по одному адресу)</li>
+          <li>✗ Недостоверные сведения в ЕГРЮЛ</li>
+        </ul>
+      </div>
+    `);
+  }
+  
+  if (sections.length === 0) return '';
   
   return `
-    <section class="info-section section-taxes">
-      <h4>📊 Краткий отчет</h4>
-      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-        ${indicators.join('')}
-      </div>
+    <section class="info-section brief-report-section">
+      <h4>📊 Краткий отчет по контрагенту</h4>
+      ${sections.join('')}
     </section>
   `;
 }
