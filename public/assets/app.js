@@ -227,11 +227,13 @@ function buildBriefReportSection(briefReport) {
   if (!briefReport) return '';
   
   const sections = [];
+  const classes = ['brief-report-section'];
   
   if (briefReport.green) {
+    classes.push('has-green');
     sections.push(`
       <div class="brief-marker-group">
-        <h5 style="color:var(--success);margin-bottom:0.5rem;font-size:0.9rem;">✅ Зелёные маркеры — положительные факторы</h5>
+        <h5 style="color:var(--success-dark);margin-bottom:0.5rem;font-size:0.9rem;">✅ Зелёные маркеры — положительные факторы</h5>
         <ul class="brief-marker-list">
           <li>✓ Организация сдаёт бухгалтерскую отчётность регулярно</li>
           <li>✓ Уставный капитал соответствует требованиям законодательства</li>
@@ -245,9 +247,10 @@ function buildBriefReportSection(briefReport) {
   }
   
   if (briefReport.yellow) {
+    classes.push('has-yellow');
     sections.push(`
       <div class="brief-marker-group">
-        <h5 style="color:#92400e;margin-bottom:0.5rem;font-size:0.9rem;">🟡 Жёлтые маркеры — факторы, требующие внимания</h5>
+        <h5 style="color:var(--warning-dark);margin-bottom:0.5rem;font-size:0.9rem;">🟡 Жёлтые маркеры — факторы, требующие внимания</h5>
         <ul class="brief-marker-list">
           <li>⚠ Изменения в руководстве за последний год</li>
           <li>⚠ Изменения в уставном капитале или реорганизация</li>
@@ -261,9 +264,10 @@ function buildBriefReportSection(briefReport) {
   }
   
   if (briefReport.red) {
+    classes.push('has-red');
     sections.push(`
       <div class="brief-marker-group">
-        <h5 style="color:var(--danger);margin-bottom:0.5rem;font-size:0.9rem;">🔴 Красные маркеры — критические риски</h5>
+        <h5 style="color:var(--danger-dark);margin-bottom:0.5rem;font-size:0.9rem;">🔴 Красные маркеры — критические риски</h5>
         <ul class="brief-marker-list">
           <li>✗ Организация находится в процессе ликвидации или реорганизации</li>
           <li>✗ Наличие решений о предстоящем исключении из ЕГРЮЛ</li>
@@ -279,7 +283,7 @@ function buildBriefReportSection(briefReport) {
   if (sections.length === 0) return '';
   
   return `
-    <section class="info-section brief-report-section">
+    <section class="${classes.join(' ')}">
       <h4>📊 Краткий отчет по контрагенту</h4>
       ${sections.join('')}
     </section>

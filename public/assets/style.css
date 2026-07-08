@@ -3,8 +3,11 @@
   --primary-dark: #1d4ed8;
   --secondary: #64748b;
   --success: #10b981;
+  --success-dark: #065f46;
   --warning: #f59e0b;
+  --warning-dark: #92400e;
   --danger: #ef4444;
+  --danger-dark: #991b1b;
   --info: #3b82f6;
   --restricted: #8b5cf6;
   --bg: #f8fafc;
@@ -491,17 +494,37 @@ footer a:hover {
 }
 
 .brief-report-section {
-  background: linear-gradient(135deg, #f0fdf4, #ecfdf5);
   padding: 1.25rem;
   border-radius: 8px;
-  border-left: 4px solid var(--success);
   margin-bottom: 1.5rem;
+}
+
+.brief-report-section.has-green {
+  background: linear-gradient(135deg, #f0fdf4, #ecfdf5);
+  border-left: 4px solid var(--success);
+}
+
+.brief-report-section.has-yellow {
+  border-left: 4px solid var(--warning);
+}
+
+.brief-report-section.has-red {
+  background: linear-gradient(135deg, #fef2f2, #fee2e2);
+  border-left: 4px solid var(--danger);
+}
+
+.brief-report-section.has-yellow:not(.has-green):not(.has-red) {
+  background: linear-gradient(135deg, #fffbeb, #fef3c7);
+}
+
+.brief-report-section.has-green.has-yellow {
+  background: linear-gradient(135deg, #f0fdf4, #fefce8);
 }
 
 .brief-marker-group {
   margin-bottom: 1rem;
   padding: 0.75rem 1rem;
-  background: rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.85);
   border-radius: 6px;
 }
 
@@ -517,10 +540,12 @@ footer a:hover {
 
 .brief-marker-list li {
   padding: 0.35rem 0;
+  padding-left: 0;
   font-size: 0.875rem;
   color: var(--text);
   line-height: 1.5;
   border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+  transition: padding-left 0.2s ease;
 }
 
 .brief-marker-list li:last-child {
@@ -528,8 +553,7 @@ footer a:hover {
 }
 
 .brief-marker-list li:hover {
-  padding-left: 0.25rem;
-  transition: padding-left 0.2s ease;
+  padding-left: 0.5rem;
 }
 
 @media (max-width: 768px) {
