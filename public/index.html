@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Проверка контрагентов по ИНН</title>
-  <link rel="stylesheet" href="assets/style.css" />
+  <link rel="stylesheet" href="assets/style.css?v=6" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -20,6 +20,11 @@
       <div class="input-group">
         <input type="text" id="innInput" placeholder="Введите ИНН (10 или 12 цифр)" maxlength="12" />
         <button id="checkBtn" class="btn btn-primary">Проверить</button>
+      </div>
+      
+      <div class="email-section">
+        <label for="reportEmail" class="email-label">📧 Email для отправки отчёта (если найдутся риски):</label>
+        <input type="email" id="reportEmail" placeholder="naprimer@mail.ru" />
       </div>
       
       <div class="batch-section">
@@ -48,6 +53,6 @@
     <p>Powered by <a href="https://focus.kontur.ru" target="_blank">Контур.Фокус API</a></p>
   </footer>
 
-  <script src="assets/app.js"></script>
+  <script src="assets/app.js?v=6"></script>
 </body>
 </html>

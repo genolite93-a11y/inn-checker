@@ -13,6 +13,7 @@ const resultsContainer = document.getElementById('resultsContainer');
 const actionsBar = document.getElementById('actionsBar');
 const exportCsvBtn = document.getElementById('exportCsvBtn');
 const clearResultsBtn = document.getElementById('clearResultsBtn');
+const reportEmailInput = document.getElementById('reportEmail');
 
 // Event Listeners
 checkBtn.addEventListener('click', handleSingleCheck);
@@ -46,6 +47,9 @@ async function handleSingleCheck() {
     
     currentResults = [data.result];
     renderResults(currentResults);
+    
+    // Automatically fetch and show the structured report
+    fetchReportAndDisplay(data.result.inn, 0);
   } catch (err) {
     showError(err.message);
   } finally {
@@ -83,6 +87,13 @@ async function handleBatchCheck() {
     
     currentResults = data.results;
     renderResults(currentResults);
+    
+    // Automatically fetch and show reports for each result
+    data.results.forEach((item, index) => {
+      if (!item.error && item.result) {
+        fetchReportAndDisplay(item.result.inn, index);
+      }
+    });
   } catch (err) {
     showError(err.message);
   } finally {
@@ -132,12 +143,8 @@ function buildResultCardHTML(item, index) {
   const r = item.result || item;
   const fromCache = item.fromCache ? '<span class="badge badge-info">Из кэша</span>' : '';
   
-  // Build sections
+  // Build sections (no duplicates — report section shows the 4 blocks)
   const briefReportHTML = buildBriefReportSection(r.briefReport);
-  const executionsHTML = buildRestrictedBlock('Исполнительные производства');
-  const courtcasesHTML = buildRestrictedBlock('Судебные дела');
-  const taxesHTML = buildRestrictedBlock('Налоговая задолженность');
-  const bankruptcyHTML = buildRestrictedBlock('Банкротство');
   const branchesHTML = buildBranchesSection(r);
   
   return `
@@ -196,29 +203,173 @@ function buildResultCardHTML(item, index) {
       ${briefReportHTML}
       
       ${branchesHTML}
-      
-      <!-- Налоговые риски -->
-      <section class="info-section section-taxes">
-        <h4>💰 Налоговая задолженность</h4>
-        ${taxesHTML}
-      </section>
-      
-      <!-- Судебная и исполнительная нагрузка -->
-      <section class="info-section section-legal">
-        <h4>⚖️ Судебная и исполнительная нагрузка</h4>
-        ${executionsHTML}
-        ${courtcasesHTML}
-      </section>
-      
-      <!-- Банкротство -->
-      <section class="info-section section-bankruptcy">
-        <h4>📉 Процедура банкротства</h4>
-        ${bankruptcyHTML}
-      </section>
+    </div>
+    
+    <!-- Report section (auto-loaded: 4 blocks of structured data) -->
+    <div class="report-section" id="report-section-${r.inn}-${index}">
+      <div class="report-loader"><div class="spinner" style="width:24px;height:24px;margin:0 auto;"></div><p style="text-align:center;margin-top:0.5rem;">Формирование отчёта...</p></div>
     </div>
     
     <div class="card-footer">
       <button class="btn btn-sm btn-outline" onclick="exportSingleCSV(${index})">📥 Экспорт CSV</button>
+    </div>
+  `;
+}
+
+// --- Report functions ---
+
+let reportCache = {};
+
+async function fetchReportAndDisplay(inn, index) {
+  const section = document.getElementById(`report-section-${inn}-${index}`);
+  if (!section) return;
+  
+  if (reportCache[`${inn}-${index}`]) {
+    section.innerHTML = reportCache[`${inn}-${index}`];
+    return;
+  }
+  
+  // Get email from the input field
+  const email = reportEmailInput ? reportEmailInput.value.trim() : '';
+  
+  try {
+    const res = await fetch(`${API_BASE}/api/report`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ inn, email }),
+    });
+    const data = await res.json();
+    
+    if (!res.ok) {
+      section.innerHTML = `<div class="status-badge status-error">❌ ${data.error || 'Ошибка формирования отчёта'}</div>`;
+      return;
+    }
+    
+    const html = buildReportHTML(data.report, data.emailSent);
+    reportCache[`${inn}-${index}`] = html;
+    section.innerHTML = html;
+  } catch (err) {
+    section.innerHTML = `<div class="status-badge status-error">❌ ${err.message}</div>`;
+  }
+}
+
+function buildReportHTML(report, emailSent) {
+  const b = report.blocks;
+  const hasRisks = report.hasRisks;
+  
+  let riskBadge;
+  if (hasRisks) {
+    if (emailSent) {
+      riskBadge = '<div class="status-badge status-danger" style="margin-bottom:1rem;">⚠️ <strong>Обнаружены риски!</strong> Уведомление направлено юристу.</div>';
+    } else {
+      riskBadge = '<div class="status-badge status-danger" style="margin-bottom:1rem;">⚠️ <strong>Обнаружены риски!</strong> Настройте SMTP в .env для отправки уведомлений юристу.</div>';
+    }
+  } else {
+    riskBadge = '<div class="status-badge status-success" style="margin-bottom:1rem;">✅ <strong>Риски не обнаружены.</strong></div>';
+  }
+  
+  // Arbitration info line
+  const arbitrationInfo = (b.courtCases.arbitrationCount || b.courtCases.generalCount)
+    ? `<p style="color:var(--text-light);font-size:0.82rem;padding:0 0 0.5rem 0;">
+        Из них: ${b.courtCases.generalCount || 0} — суды общей юрисдикции, 
+        ${b.courtCases.arbitrationCount || 0} — арбитражные суды
+       </p>`
+    : '';
+  
+  // Block 1: Court cases
+  const courtBlock = `
+    <div class="report-block ${b.courtCases.count > 0 ? 'report-block-risk' : 'report-block-clean'}">
+      <div class="report-block-header">
+        <span class="report-block-icon">⚖️</span>
+        <span class="report-block-title">Блок 1. Судебные дела (контрагент — ответчик)</span>
+        <span class="report-block-value ${b.courtCases.count > 0 ? 'report-value-danger' : 'report-value-safe'}">${b.courtCases.formatted}</span>
+      </div>
+      ${arbitrationInfo}
+      ${b.courtCases.count > 0 && b.courtCases.items ? `
+        <div class="report-block-details">
+          ${b.courtCases.items.map(c => `
+            <div class="report-item">
+              <div class="report-item-title">${c.number || '№ не указан'} ${c.courtType ? '<span style="font-weight:400;color:var(--text-light);font-size:0.8rem;">(' + c.courtType + ')</span>' : ''}</div>
+              <div class="report-item-meta">
+                ${c.startDate ? `<span>📅 ${formatDate(c.startDate)}</span>` : ''}
+                ${c.claimAmount || c.sum ? `<span>💰 ${((c.claimAmount || c.sum || 0)).toLocaleString('ru-RU')} ₽</span>` : ''}
+                ${c.category ? `<span>📂 ${c.category}</span>` : ''}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      ` : '<p style="color:var(--text-light);font-size:0.875rem;padding:0.5rem 0;">Нет дел за последние 3 года</p>'}
+    </div>
+  `;
+  
+  // Block 2: Executions
+  const execBlock = `
+    <div class="report-block ${b.executions.count > 0 ? 'report-block-risk' : 'report-block-clean'}">
+      <div class="report-block-header">
+        <span class="report-block-icon">📋</span>
+        <span class="report-block-title">Блок 2. Исполнительные производства</span>
+        <span class="report-block-value ${b.executions.count > 0 ? 'report-value-danger' : 'report-value-safe'}">${b.executions.formatted}</span>
+      </div>
+      ${b.executions.count > 0 && b.executions.items ? `
+        <div class="report-block-details">
+          ${b.executions.items.slice(0, 5).map(p => {
+            const sumStr = p.sum ? p.sum.toLocaleString('ru-RU') + ' ₽' : '—';
+            return `
+              <div class="report-item">
+                <div class="report-item-meta">
+                  ${p.number ? `<span>№ ${p.number}</span>` : ''}
+                  <span>💰 ${sumStr}</span>
+                  ${p.department ? `<span>${p.department}</span>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      ` : ''}
+    </div>
+  `;
+  
+  // Block 3: Taxes
+  const taxBlock = `
+    <div class="report-block ${b.taxes.totalSum > 0 ? 'report-block-risk' : 'report-block-clean'}">
+      <div class="report-block-header">
+        <span class="report-block-icon">💰</span>
+        <span class="report-block-title">Блок 3. Задолженность по налогам</span>
+        <span class="report-block-value ${b.taxes.totalSum > 0 ? 'report-value-danger' : 'report-value-safe'}">${b.taxes.formatted}</span>
+      </div>
+      ${b.taxes.totalSum > 0 ? '<p style="color:var(--text-light);font-size:0.85rem;padding:0.5rem 0;">Обнаружена задолженность перед бюджетом</p>' : ''}
+    </div>
+  `;
+  
+  // Block 4: Bankruptcy
+  const bankrBlock = `
+    <div class="report-block ${b.bankruptcy.count > 0 || b.bankruptcy.hasProcedure ? 'report-block-risk' : 'report-block-clean'}">
+      <div class="report-block-header">
+        <span class="report-block-icon">📉</span>
+        <span class="report-block-title">Блок 4. Банкротство</span>
+        <span class="report-block-value ${b.bankruptcy.count > 0 || b.bankruptcy.hasProcedure ? 'report-value-danger' : 'report-value-safe'}">${b.bankruptcy.hasProcedure ? 'Проводится' : 'Не проводится'}</span>
+      </div>
+      <div class="report-block-details">
+        <div class="report-item">
+          <div class="report-item-title">Статус:</div>
+          <div class="report-item-meta">
+            <span>${b.bankruptcy.formatted}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  
+  return `
+    <div class="report-container">
+      <h4 style="margin-bottom:0.5rem;">📊 Структурированный отчёт по рискам</h4>
+      <p style="color:var(--text-light);font-size:0.85rem;margin-bottom:1rem;">Контрагент: ${report.companyName} (ИНН: ${report.inn})</p>
+      ${riskBadge}
+      ${courtBlock}
+      ${execBlock}
+      ${taxBlock}
+      ${bankrBlock}
+      ${hasRisks && emailSent ? '<p style="color:var(--text-light);font-size:0.8rem;margin-top:0.75rem;">📧 Уведомление о рисках направлено на email юриста.</p>' : ''}
     </div>
   `;
 }
@@ -301,22 +452,6 @@ function buildBranchesSection(r) {
   `;
 }
 
-function buildNoDataBlock(message) {
-  return `<div class="status-badge status-info">ℹ️ ${message}</div>`;
-}
-
-function buildRestrictedBlock(section) {
-  return `
-    <div class="status-badge status-restricted">
-      🔒 ${section}: <em>Требуется полная версия Контур.Фокус</em>
-    </div>
-  `;
-}
-
-function buildErrorBlock(error) {
-  return `<div class="status-badge status-error">❌ ${error}</div>`;
-}
-
 function formatDate(dateStr) {
   if (!dateStr) return '—';
   try {
@@ -354,6 +489,7 @@ function clearResults() {
   actionsBar.style.display = 'none';
   innInput.value = '';
   batchInput.value = '';
+  if (reportEmailInput) reportEmailInput.value = '';
 }
 
 function exportSingleCSV(index) {
@@ -381,6 +517,11 @@ function buildCSVRows(results) {
     'ОПФ',
     'Статус',
     'Филиалы',
+    'Кол-во судебных дел',
+    'Кол-во исполнительных производств',
+    'Сумма исков ФССП',
+    'Кол-во уведомлений о банкротстве',
+    'Кол-во налоговых записей',
     'Источник'
   ];
   
@@ -390,6 +531,11 @@ function buildCSVRows(results) {
     if (item.error) {
       rows.push([
         item.inn,
+        '',
+        '',
+        '',
+        '',
+        '',
         '',
         '',
         '',
@@ -417,6 +563,11 @@ function buildCSVRows(results) {
       r.opf || '',
       r.dissolved ? 'Ликвидировано' : (r.status || ''),
       r.branchesCount ? String(r.branchesCount) : '0',
+      r.courtcases?.data?.length || '0',
+      r.executions?.summary?.total || '0',
+      r.executions?.summary?.totalSum ? String(r.executions.summary.totalSum) : '0',
+      r.bankruptcy?.data?.length || '0',
+      r.taxes?.data?.length || '0',
       item.fromCache ? 'Кэш' : 'OK'
     ].join(';'));
   });
